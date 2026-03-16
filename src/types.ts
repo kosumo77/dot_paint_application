@@ -1,4 +1,4 @@
-export type Tool = 'pencil' | 'eraser' | 'fill';
+export type Tool = 'pencil' | 'eraser' | 'fill' | 'eyedropper' | 'brush';
 
 export interface Layer {
   id: string;

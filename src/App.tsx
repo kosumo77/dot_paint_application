@@ -1,372 +1,192 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { useLocalStorage } from './hooks/useLocalStorage';
-import type { Tool, Layer, Project } from './types';
+
+// Hooks
+import { useHistory } from './hooks/useHistory';
+import { usePixelProject, createNewLayer } from './hooks/usePixelProject';
+import { useDrawingTools } from './hooks/useDrawingTools';
+import { useColorTransformation } from './hooks/useColorTransformation';
+
+// UI Layout Components
 import { Topbar } from './components/Topbar';
 import { Toolbar } from './components/Toolbar';
-import { Canvas } from './components/Canvas';
+import { CanvasContainer } from './components/Canvas';
 import { LayerManager } from './components/LayerManager';
 
-const DEFAULT_WIDTH = 32;
-const DEFAULT_HEIGHT = 32;
+// Modals
+import { ImageImportModal } from './components/ImageImportModal';
+import { ColorReplaceModal } from './components/ColorReplaceModal';
 
-const createNewLayer = (id: string, name: string, width: number, height: number): Layer => ({
-  id,
-  name,
-  visible: true,
-  pixels: Array(width * height).fill(null),
-});
+// Atomic Topbar Components
+import { GridSizeSelector } from './components/topbar/GridSizeSelector';
+import { ProjectActions } from './components/topbar/ProjectActions';
+import { HistoryControls } from './components/topbar/HistoryControls';
+import { ZoomControl } from './components/topbar/ZoomControl';
+
+// Atomic Toolbar Components
+import { ToolGroup } from './components/toolbar/ToolGroup';
+import { ColorSection } from './components/toolbar/ColorSection';
+
+// Atomic Canvas Components
+import { PixelCanvas } from './components/canvas/PixelCanvas';
+import { GridOverlay } from './components/canvas/GridOverlay';
+import { CanvasStatusBar } from './components/canvas/CanvasStatusBar';
 
 export default function App() {
-  const [project, setProject] = useLocalStorage<Project>('dot-pix-project', {
-    width: DEFAULT_WIDTH,
-    height: DEFAULT_HEIGHT,
-    layers: [createNewLayer('1', 'Layer 1', DEFAULT_WIDTH, DEFAULT_HEIGHT)],
-  });
-
-  const [history, setHistory] = useState<Layer[][]>([]);
-  const [historyIndex, setHistoryIndex] = useState(-1);
-
-  const saveToHistory = useCallback((layers: Layer[]) => {
-    setHistory(prev => {
-      const newHistory = prev.slice(0, historyIndex + 1);
-      newHistory.push(JSON.parse(JSON.stringify(layers)));
-      if (newHistory.length > 20) newHistory.shift();
-      return newHistory;
-    });
-    setHistoryIndex(prev => Math.min(prev + 1, 19));
-  }, [historyIndex]);
-
-  const undo = useCallback(() => {
-    if (historyIndex > 0) {
-      const prevLayers = history[historyIndex - 1];
-      setProject(prev => ({ ...prev, layers: JSON.parse(JSON.stringify(prevLayers)) }));
-      setHistoryIndex(historyIndex - 1);
-    }
-  }, [history, historyIndex, setProject]);
-
-  const redo = useCallback(() => {
-    if (historyIndex < history.length - 1) {
-      const nextLayers = history[historyIndex + 1];
-      setProject(prev => ({ ...prev, layers: JSON.parse(JSON.stringify(nextLayers)) }));
-      setHistoryIndex(historyIndex + 1);
-    }
-  }, [history, historyIndex, setProject]);
-
-  // Initialize history
-  useEffect(() => {
-    if (historyIndex === -1 && project.layers.length > 0) {
-      setHistory([JSON.parse(JSON.stringify(project.layers))]);
-      setHistoryIndex(0);
-    }
-  }, [project.layers, historyIndex]);
-
+  const { history, historyIndex, setHistoryIndex, saveToHistory, initHistory, canUndo, canRedo } = useHistory();
+  const { project, setProject, updateLayers, resizeProject, resetProject } = usePixelProject(saveToHistory);
+  
   const [activeLayerId, setActiveLayerId] = useState<string>(project.layers[0].id);
-  const [currentColor, setCurrentColor] = useState('#000000');
-  const [currentTool, setCurrentTool] = useState<Tool>('pencil');
   const [zoom, setZoom] = useState(15);
   const [showGrid, setShowGrid] = useState(true);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [showReplaceModal, setShowReplaceModal] = useState(false);
 
-  const resizeProject = (newSize: number) => {
-    const oldSize = project.width;
-    if (newSize === oldSize) return;
+  const {
+    currentColor, colorHistory, currentTool, setCurrentTool, brushSize, setBrushSize,
+    activeLayerColors, handleColorPreview, handleColorSelect, executeTool
+  } = useDrawingTools(project, activeLayerId, setProject, saveToHistory);
 
-    const scale = newSize / oldSize;
-    const newLayers = project.layers.map(layer => {
-      const newPixels = Array(newSize * newSize).fill(null);
-      for (let y = 0; y < newSize; y++) {
-        for (let x = 0; x < newSize; x++) {
-          const oldX = Math.floor(x / scale);
-          const oldY = Math.floor(y / scale);
-          if (oldX < oldSize && oldY < oldSize) {
-            newPixels[y * newSize + x] = layer.pixels[oldY * oldSize + oldX];
-          }
-        }
-      }
-      return { ...layer, pixels: newPixels };
-    });
-
-    const newProject: Project = { width: newSize, height: newSize, layers: newLayers };
-    setProject(newProject);
-    saveToHistory(newLayers);
-    
-    if (newSize === 16) setZoom(25);
-    else if (newSize === 32) setZoom(15);
-    else if (newSize === 64) setZoom(8);
-    else if (newSize === 128) setZoom(4);
-  };
-
-  const resetProject = () => {
-    if (!window.confirm('キャンバスの内容をすべてリセットしますか？')) return;
-    const newLayers = project.layers.map(layer => ({
-      ...layer,
-      pixels: Array(project.width * project.height).fill(null)
-    }));
-    setProject(prev => ({ ...prev, layers: newLayers }));
-    saveToHistory(newLayers);
-  };
+  const { replaceColors } = useColorTransformation(project, activeLayerId, updateLayers);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDrawing = useRef(false);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-        if (e.shiftKey) redo();
-        else undo();
-      } else if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
-        redo();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [undo, redo]);
+    if (historyIndex === -1 && project.layers.length > 0) initHistory(project.layers);
+  }, [project.layers, historyIndex, initHistory]);
 
-  const activeLayer = project.layers.find(l => l.id === activeLayerId) || project.layers[0];
-
-  const updatePixel = (index: number, color: string | null) => {
-    setProject(prev => {
-      const newLayers = prev.layers.map(layer => {
-        if (layer.id === activeLayerId) {
-          if (layer.pixels[index] === color) return layer;
-          const newPixels = [...layer.pixels];
-          newPixels[index] = color;
-          return { ...layer, pixels: newPixels };
-        }
-        return layer;
-      });
-      return { ...prev, layers: newLayers };
-    });
-  };
-
-  const floodFill = (index: number, targetColor: string | null, replacementColor: string | null) => {
-    if (targetColor === replacementColor) return;
-    
-    setProject(prev => {
-      const layer = prev.layers.find(l => l.id === activeLayerId);
-      if (!layer) return prev;
-      
-      const newPixels = [...layer.pixels];
-      const stack = [index];
-      const w = prev.width;
-      const h = prev.height;
-      
-      while (stack.length > 0) {
-        const i = stack.pop()!;
-        if (newPixels[i] === targetColor) {
-          newPixels[i] = replacementColor;
-          
-          const x = i % w;
-          const y = Math.floor(i / w);
-          
-          if (x > 0) stack.push(i - 1);
-          if (x < w - 1) stack.push(i + 1);
-          if (y > 0) stack.push(i - w);
-          if (y < h - 1) stack.push(i + w);
-        }
-      }
-      
-      const newLayers = prev.layers.map(l => l.id === activeLayerId ? { ...l, pixels: newPixels } : l);
-      saveToHistory(newLayers);
-      return { ...prev, layers: newLayers };
-    });
-  };
-
-  const handleCanvasAction = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const rect = canvas.getBoundingClientRect();
-    let clientX, clientY;
-    
-    if ('touches' in e) {
-      clientX = e.touches[0].clientX;
-      clientY = e.touches[0].clientY;
-    } else {
-      clientX = e.clientX;
-      clientY = e.clientY;
+  const undo = useCallback(() => {
+    if (canUndo) {
+      const prevLayers = history[historyIndex - 1];
+      setProject(prev => ({ ...prev, layers: JSON.parse(JSON.stringify(prevLayers)) }));
+      setHistoryIndex(historyIndex - 1);
     }
+  }, [canUndo, history, historyIndex, setProject, setHistoryIndex]);
 
-    const x = Math.floor((clientX - rect.left) / zoom);
-    const y = Math.floor((clientY - rect.top) / zoom);
-
-    if (x >= 0 && x < project.width && y >= 0 && y < project.height) {
-      const index = y * project.width + x;
-      
-      if (currentTool === 'pencil') {
-        updatePixel(index, currentColor);
-      } else if (currentTool === 'eraser') {
-        updatePixel(index, null);
-      } else if (currentTool === 'fill') {
-        floodFill(index, activeLayer.pixels[index], currentColor);
-      }
+  const redo = useCallback(() => {
+    if (canRedo) {
+      const nextLayers = history[historyIndex + 1];
+      setProject(prev => ({ ...prev, layers: JSON.parse(JSON.stringify(nextLayers)) }));
+      setHistoryIndex(historyIndex + 1);
     }
-  };
+  }, [canRedo, history, historyIndex, setProject, setHistoryIndex]);
 
-  const onMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    isDrawing.current = true;
-    handleCanvasAction(e);
-  };
-
-  const onMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (isDrawing.current && (currentTool === 'pencil' || currentTool === 'eraser')) {
-      handleCanvasAction(e);
-    }
-  };
-
-  const onMouseUp = () => {
+  // Handle Global Mouse Up
+  const onMouseUp = useCallback(() => {
     if (isDrawing.current) {
       saveToHistory(project.layers);
+      isDrawing.current = false;
     }
-    isDrawing.current = false;
-  };
+  }, [project.layers, saveToHistory]);
 
   useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') { if (e.shiftKey) redo(); else undo(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key === 'y') redo();
+    };
+    
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('mouseup', onMouseUp);
+    
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+  }, [undo, redo, onMouseUp]);
+
+  const handleCanvasAction = useCallback((e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    [...project.layers].reverse().forEach(layer => {
-      if (!layer.visible) return;
-      layer.pixels.forEach((color, i) => {
-        if (color) {
-          const x = i % project.width;
-          const y = Math.floor(i / project.width);
-          ctx.fillStyle = color;
-          ctx.fillRect(x, y, 1, 1);
-        }
-      });
-    });
-  }, [project, zoom]);
-
-  const addLayer = () => {
-    const id = Math.random().toString(36).substr(2, 9);
-    const newLayer = createNewLayer(id, `Layer ${project.layers.length + 1}`, project.width, project.height);
-    const newLayers = [newLayer, ...project.layers];
-    setProject(prev => ({ ...prev, layers: newLayers }));
-    setActiveLayerId(id);
-    saveToHistory(newLayers);
-  };
-
-  const deleteLayer = (id: string) => {
-    if (project.layers.length <= 1) return;
-    const newLayers = project.layers.filter(l => l.id !== id);
-    setProject(prev => ({ ...prev, layers: newLayers }));
-    if (activeLayerId === id) {
-      setActiveLayerId(newLayers[0].id);
+    const rect = canvas.getBoundingClientRect();
+    let clientX, clientY;
+    if ('touches' in e) { clientX = e.touches[0].clientX; clientY = e.touches[0].clientY; } else { clientX = e.clientX; clientY = e.clientY; }
+    const x = ((clientX - rect.left) / zoom) | 0, y = ((clientY - rect.top) / zoom) | 0;
+    if (x >= 0 && x < project.width && y >= 0 && y < project.height) {
+      executeTool(y * project.width + x);
     }
-    saveToHistory(newLayers);
-  };
+  }, [project.width, project.height, zoom, executeTool]);
 
-  const toggleVisibility = (id: string) => {
-    setProject(prev => ({
-      ...prev,
-      layers: prev.layers.map(l => l.id === id ? { ...l, visible: !l.visible } : l)
-    }));
-  };
+  const onMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    isDrawing.current = true;
+    handleCanvasAction(e);
+  }, [handleCanvasAction]);
 
-  const moveLayer = (index: number, direction: 'up' | 'down') => {
-    const newLayers = [...project.layers];
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= newLayers.length) return;
-    [newLayers[index], newLayers[targetIndex]] = [newLayers[targetIndex], newLayers[index]];
-    setProject(prev => ({ ...prev, layers: newLayers }));
-    saveToHistory(newLayers);
-  };
+  const onMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (isDrawing.current && (currentTool === 'pencil' || currentTool === 'eraser' || currentTool === 'brush')) {
+      handleCanvasAction(e);
+    }
+  }, [currentTool, handleCanvasAction]);
 
-  const exportPNG = () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = project.width;
-    canvas.height = project.height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+  const handleImportImage = useCallback((pixels: (string | null)[]) => {
+    const id = Math.random().toString(36).substr(2, 9);
+    updateLayers([{ id, name: `Imported Layer`, visible: true, pixels }, ...project.layers]);
+    setActiveLayerId(id);
+  }, [project.layers, updateLayers]);
 
-    [...project.layers].reverse().forEach(layer => {
-      if (!layer.visible) return;
-      layer.pixels.forEach((color, i) => {
-        if (color) {
-          const x = i % project.width;
-          const y = Math.floor(i / project.width);
-          ctx.fillStyle = color;
-          ctx.fillRect(x, y, 1, 1);
-        }
-      });
-    });
-
-    const link = document.createElement('a');
-    link.download = 'pixel-art.png';
-    link.href = canvas.toDataURL();
-    link.click();
-  };
+  const handleExport = useCallback(() => {
+    const canvas = document.createElement('canvas'); canvas.width = project.width; canvas.height = project.height;
+    const ctx = canvas.getContext('2d'); if (!ctx) return;
+    [...project.layers].reverse().forEach(layer => { if (!layer.visible) return; layer.pixels.forEach((color, i) => { if (color) { const x = i % project.width, y = (i / project.width) | 0; ctx.fillStyle = color; ctx.fillRect(x, y, 1, 1); } }); });
+    const link = document.createElement('a'); link.download = 'pixel-art.png'; link.href = canvas.toDataURL(); link.click();
+  }, [project]);
 
   return (
-    <div className="flex flex-col h-screen bg-neutral-900 text-white font-sans overflow-hidden">
-      <Topbar 
-        gridSize={project.width}
-        onResize={resizeProject}
-        onUndo={undo}
-        onRedo={redo}
-        undoDisabled={historyIndex <= 0}
-        redoDisabled={historyIndex >= history.length - 1}
-        onReset={resetProject}
-        zoom={zoom}
-        onZoomChange={setZoom}
-        onExport={exportPNG}
-      />
+    <div className="flex flex-col h-screen bg-neutral-900 text-white font-sans overflow-hidden text-sm lg:text-base">
+      <Topbar>
+        <GridSizeSelector currentSize={project.width} onResize={(s) => resizeProject(s, (newS) => { if (newS === 16) setZoom(25); else if (newS === 32) setZoom(15); else if (newS === 64) setZoom(8); else if (newS === 128) setZoom(4); })} />
+        <div className="h-6 w-px bg-neutral-700 mx-1" />
+        <ProjectActions onExport={handleExport} onImportImageClick={() => setShowImportModal(true)} onReplaceColorsClick={() => setShowReplaceModal(true)} onReset={resetProject} />
+        <div className="h-6 w-px bg-neutral-700 mx-1" />
+        <HistoryControls onUndo={undo} onRedo={redo} undoDisabled={!canUndo} redoDisabled={!canRedo} />
+        <ZoomControl zoom={zoom} onZoomChange={setZoom} />
+      </Topbar>
 
       <div className="flex flex-1 overflow-hidden">
-        <Toolbar 
-          currentTool={currentTool}
-          onToolChange={setCurrentTool}
-          currentColor={currentColor}
-          onColorChange={setCurrentColor}
-        />
+        <Toolbar>
+          <ToolGroup currentTool={currentTool} onToolChange={setCurrentTool} brushSize={brushSize} onBrushSizeChange={setBrushSize} />
+          <div className="w-10 h-px bg-neutral-700 shrink-0" />
+          <ColorSection currentColor={currentColor} onColorPreview={handleColorPreview} onColorSelect={handleColorSelect} colorHistory={colorHistory} layerPalette={activeLayerColors} />
+        </Toolbar>
 
-        <Canvas 
-          width={project.width}
-          height={project.height}
-          zoom={zoom}
-          showGrid={showGrid}
-          onGridToggle={setShowGrid}
-          onMouseDown={onMouseDown}
-          onMouseMove={onMouseMove}
-          onMouseUp={onMouseUp}
-          canvasRef={canvasRef}
-        />
+        <CanvasContainer>
+          <div className="relative shadow-2xl border border-neutral-800 bg-transparent flex items-center justify-center box-content">
+            <div className="relative" style={{ width: project.width * zoom, height: project.height * zoom }}>
+              <PixelCanvas width={project.width} height={project.height} zoom={zoom} layers={project.layers} canvasRef={canvasRef} onMouseDown={onMouseDown} onMouseMove={onMouseMove} />
+              <GridOverlay width={project.width} height={project.height} zoom={zoom} visible={showGrid} />
+            </div>
+          </div>
+          <CanvasStatusBar width={project.width} height={project.height} showGrid={showGrid} onGridToggle={setShowGrid} />
+        </CanvasContainer>
 
         <LayerManager 
-          layers={project.layers}
-          activeLayerId={activeLayerId}
-          onSetActiveLayer={setActiveLayerId}
-          onAddLayer={addLayer}
-          onDeleteLayer={deleteLayer}
-          onToggleVisibility={toggleVisibility}
-          onMoveLayer={moveLayer}
+          layers={project.layers} activeLayerId={activeLayerId} onSetActiveLayer={setActiveLayerId} 
+          onAddLayer={() => {
+            if (project.layers.length >= 30) { alert('レイヤー数は最大30枚までです。'); return; }
+            const id = Math.random().toString(36).substr(2, 9);
+            updateLayers([createNewLayer(id, `Layer ${project.layers.length + 1}`, project.width, project.height), ...project.layers]);
+            setActiveLayerId(id);
+          }}
+          onDeleteLayer={(id) => {
+            if (project.layers.length <= 1) return;
+            const newLayers = project.layers.filter(l => l.id !== id);
+            updateLayers(newLayers);
+            if (activeLayerId === id) setActiveLayerId(newLayers[0].id);
+          }}
+          onToggleVisibility={(id) => updateLayers(project.layers.map(l => l.id === id ? { ...l, visible: !l.visible } : l))}
+          onMoveLayer={(idx, dir) => {
+            const newLayers = [...project.layers];
+            const targetIdx = dir === 'up' ? idx - 1 : idx + 1;
+            if (targetIdx >= 0 && targetIdx < newLayers.length) {
+              [newLayers[idx], newLayers[targetIdx]] = [newLayers[targetIdx], newLayers[idx]];
+              updateLayers(newLayers);
+            }
+          }}
         />
       </div>
 
-      <style>{`
-        .image-render-pixel {
-          image-rendering: pixelated;
-          image-rendering: crisp-edges;
-        }
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 8px;
-          height: 8px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: #171717;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: #404040;
-          border-radius: 4px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: #525252;
-        }
-      `}</style>
+      {showImportModal && <ImageImportModal onClose={() => setShowImportModal(false)} onImport={handleImportImage} gridWidth={project.width} gridHeight={project.height} />}
+      {showReplaceModal && <ColorReplaceModal onClose={() => setShowReplaceModal(false)} onReplace={(src, tgt, tol) => { replaceColors(src, tgt, tol); setShowReplaceModal(false); }} currentSelectedColor={currentColor} layerPalette={activeLayerColors} />}
+      <style>{`.image-render-pixel { image-rendering: pixelated; image-rendering: crisp-edges; } .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; } .custom-scrollbar::-webkit-scrollbar-track { background: #171717; } .custom-scrollbar::-webkit-scrollbar-thumb { background: #404040; border-radius: 4px; } .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #525252; }`}</style>
     </div>
   );
 }
