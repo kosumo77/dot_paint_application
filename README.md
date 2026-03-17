@@ -22,25 +22,57 @@ React + Vite + Tailwind CSS v4 で構築された、Minecraftのアイテム作�
 
 ## 開発ガイド
 
-### セットアップ
-```bash
-npm install
-```
+### 前提条件
+- **Node.js**: v18.0.0 以上 (v20以上を推奨)
+- **npm**: v9.0.0 以上
 
-### 開発サーバー起動
-```bash
-npm run dev
-```
+### 環境構築ステップ
 
-### ビルド
-```bash
-npm run build
-```
+1. **リポジトリのクローン**
+   ```bash
+   git clone https://github.com/kosumo77/dot_paint_application.git
+   cd dot_paint_application
+   ```
 
-### UIテスト実行
-```bash
-npx playwright test
-```
+2. **依存関係のインストール**
+   ```bash
+   npm install
+   ```
+
+3. **ブラウザのインストール (テスト用)**
+   Playwright を使用した UI テストを実行するために必要です。
+   ```bash
+   npx playwright install --with-deps
+   ```
+
+### コマンド一覧
+
+- **開発サーバーの起動**
+  ```bash
+  npm run dev
+  ```
+  実行後、 `http://localhost:5173` でエディタが開きます。
+
+- **ビルド**
+  ```bash
+  npm run build
+  ```
+  `dist` ディレクトリに公開用のファイルが生成されます。
+
+- **プレビュー (ビルド済みファイルの確認)**
+  ```bash
+  npm run preview
+  ```
+
+- **UIテストの実行**
+  ```bash
+  npx playwright test
+  ```
+
+- **リンターの実行**
+  ```bash
+  npm run lint
+  ```
 
 ## ドキュメント
 

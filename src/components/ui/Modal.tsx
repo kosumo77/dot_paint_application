@@ -29,7 +29,7 @@ export const Modal: React.FC<ModalProps> = ({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200 text-white">
       <div className={`bg-neutral-800 border border-neutral-700 rounded-2xl w-full ${maxWidthClasses[maxWidth]} overflow-hidden shadow-2xl flex flex-col max-h-[90vh]`}>
         {/* Header */}
         <div className="p-4 border-b border-neutral-700 flex items-center justify-between bg-neutral-800/50">

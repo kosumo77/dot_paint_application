@@ -185,7 +185,16 @@ export default function App() {
       </div>
 
       {showImportModal && <ImageImportModal onClose={() => setShowImportModal(false)} onImport={handleImportImage} gridWidth={project.width} gridHeight={project.height} />}
-      {showReplaceModal && <ColorReplaceModal onClose={() => setShowReplaceModal(false)} onReplace={(src, tgt, tol) => { replaceColors(src, tgt, tol); setShowReplaceModal(false); }} currentSelectedColor={currentColor} layerPalette={activeLayerColors} />}
+      {showReplaceModal && (
+        <ColorReplaceModal 
+          onClose={() => setShowReplaceModal(false)} 
+          onReplace={(src, tgt, tol) => { replaceColors(src, tgt, tol); setShowReplaceModal(false); }} 
+          currentSelectedColor={currentColor} 
+          layerPalette={activeLayerColors}
+          project={project}
+          activeLayerId={activeLayerId}
+        />
+      )}
       
       <style>{`.image-render-pixel { image-rendering: pixelated; image-rendering: crisp-edges; } .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; } .custom-scrollbar::-webkit-scrollbar-track { background: #171717; } .custom-scrollbar::-webkit-scrollbar-thumb { background: #404040; border-radius: 4px; } .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #525252; }`}</style>
     </div>
