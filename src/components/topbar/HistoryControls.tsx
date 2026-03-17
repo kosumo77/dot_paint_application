@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon } from '../Icon';
+import { Button } from '../ui/Button';
 
 interface HistoryControlsProps {
   onUndo: () => void;
@@ -15,19 +15,23 @@ export const HistoryControls: React.FC<HistoryControlsProps> = ({
   redoDisabled,
 }) => (
   <div className="flex items-center gap-1 bg-neutral-700 p-1 rounded-md">
-    <button 
-      onClick={onUndo} disabled={undoDisabled}
-      className="p-1.5 hover:bg-neutral-600 disabled:opacity-30 disabled:hover:bg-transparent rounded transition-colors"
+    <Button 
+      iconLeft="undo" 
+      onClick={onUndo} 
+      disabled={undoDisabled} 
+      variant="ghost" 
+      size="sm" 
       title="Undo (Ctrl+Z)"
-    >
-      <Icon name="undo" />
-    </button>
-    <button 
-      onClick={onRedo} disabled={redoDisabled}
-      className="p-1.5 hover:bg-neutral-600 disabled:opacity-30 disabled:hover:bg-transparent rounded transition-colors"
+      className="px-1.5"
+    />
+    <Button 
+      iconLeft="redo" 
+      onClick={onRedo} 
+      disabled={redoDisabled} 
+      variant="ghost" 
+      size="sm" 
       title="Redo (Ctrl+Y)"
-    >
-      <Icon name="redo" />
-    </button>
+      className="px-1.5"
+    />
   </div>
 );

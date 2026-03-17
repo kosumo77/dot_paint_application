@@ -1,6 +1,6 @@
 import React from 'react';
-import { Icon } from './Icon';
-import type { Layer } from '../types';
+import { Icon } from '../ui/Icon';
+import type { Layer } from '../../types';
 
 interface LayerManagerProps {
   layers: Layer[];

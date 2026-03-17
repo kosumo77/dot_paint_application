@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon } from '../Icon';
+import { Button } from '../ui/Button';
 
 interface ProjectActionsProps {
   onExport: () => void;
@@ -15,38 +15,33 @@ export const ProjectActions: React.FC<ProjectActionsProps> = ({
   onReset,
 }) => (
   <div className="flex items-center gap-2">
-    <button 
-      onClick={onImportImageClick}
-      className="flex items-center gap-2 bg-neutral-700 hover:bg-neutral-600 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
+    <Button 
+      label="Import" 
+      iconLeft="image" 
+      onClick={onImportImageClick} 
       title="Import Image"
-    >
-      <Icon name="image" size={18} className="text-neutral-400" />
-      Import
-    </button>
+    />
     
-    <button 
-      onClick={onReplaceColorsClick}
-      className="flex items-center gap-2 bg-neutral-700 hover:bg-neutral-600 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
+    <Button 
+      label="Replace" 
+      iconLeft="replace" 
+      onClick={onReplaceColorsClick} 
       title="Replace Colors"
-    >
-      <Icon name="replace" size={18} className="text-neutral-400" />
-      Replace
-    </button>
+    />
 
-    <button 
-      onClick={onReset}
-      className="p-2 bg-neutral-700 hover:bg-red-900/40 text-neutral-300 hover:text-red-400 rounded-md transition-colors"
-      title="Reset All Layers"
-    >
-      <Icon name="reset" size={18} />
-    </button>
+    <Button 
+      iconLeft="reset" 
+      onClick={onReset} 
+      variant="ghost" 
+      title="Reset All Layers" 
+      className="p-2" // Adjust padding since it's icon only
+    />
 
-    <button 
-      onClick={onExport}
-      className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-md font-medium transition-colors"
-    >
-      <Icon name="download" size={18} />
-      Export
-    </button>
+    <Button 
+      label="Export" 
+      iconLeft="download" 
+      onClick={onExport} 
+      variant="primary" 
+    />
   </div>
 );

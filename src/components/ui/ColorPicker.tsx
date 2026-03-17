@@ -2,6 +2,7 @@ import React, { useState, useRef, useLayoutEffect, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { HexColorPicker } from 'react-colorful';
 import { Check } from 'lucide-react';
+import { Input } from './Input';
 
 interface ColorPickerProps {
   color: string;
@@ -28,12 +29,10 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
 
-  // Sync input value with color prop
   useEffect(() => {
     setInputValue(color);
   }, [color]);
 
-  // Use useLayoutEffect to calculate position synchronously before the browser paints
   useLayoutEffect(() => {
     if (isOpen && triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
@@ -75,7 +74,6 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
     const val = e.target.value;
     setInputValue(val);
 
-    // Validate hex format: optional # followed by exactly 6 hex chars
     const hexRegex = /^#?([0-9a-fA-F]{6})$/;
     const match = val.match(hexRegex);
     if (match) {
@@ -111,20 +109,22 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
           style={popoverStyle}
           className="bg-neutral-800 p-4 rounded-xl shadow-2xl border border-neutral-700 z-[1000] animate-in fade-in zoom-in duration-200"
         >
-          <HexColorPicker color={color} onChange={onChange} />
+          <div className="custom-color-picker flex flex-col items-center">
+            <HexColorPicker color={color} onChange={onChange} />
+          </div>
           
           <div className="mt-4 flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <div 
-                className="w-8 h-8 rounded border border-neutral-600 shadow-sm shrink-0" 
+                className="w-10 h-10 rounded-lg border border-neutral-600 shadow-sm shrink-0" 
                 style={{ backgroundColor: color }} 
               />
-              <input
-                type="text"
+              <Input
                 value={inputValue}
                 onChange={handleInputChange}
-                className="w-full bg-neutral-900 border border-neutral-700 rounded px-2 py-1 text-sm font-mono uppercase text-neutral-300 focus:outline-none focus:border-blue-500 transition-colors"
+                isMonospace={true}
                 placeholder="#000000"
+                className="py-2"
               />
             </div>
             
@@ -141,6 +141,30 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
               </button>
             )}
           </div>
+
+          <style>{`
+            .custom-color-picker .react-colorful {
+              width: 200px;
+              height: 240px;
+              display: flex;
+              flex-direction: column;
+              gap: 16px;
+            }
+            .custom-color-picker .react-colorful__saturation {
+              border-radius: 8px;
+              border-bottom: none;
+              flex-grow: 1;
+            }
+            .custom-color-picker .react-colorful__hue {
+              height: 14px;
+              border-radius: 10px;
+            }
+            .custom-color-picker .react-colorful__hue-pointer,
+            .custom-color-picker .react-colorful__saturation-pointer {
+              width: 18px;
+              height: 18px;
+            }
+          `}</style>
         </div>,
         document.body
       )}

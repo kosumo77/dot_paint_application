@@ -6,15 +6,15 @@ import { usePixelProject, createNewLayer } from './hooks/usePixelProject';
 import { useDrawingTools } from './hooks/useDrawingTools';
 import { useColorTransformation } from './hooks/useColorTransformation';
 
-// UI Layout Components
-import { Topbar } from './components/Topbar';
-import { Toolbar } from './components/Toolbar';
-import { CanvasContainer } from './components/Canvas';
-import { LayerManager } from './components/LayerManager';
+// Layout Components
+import { Topbar } from './components/layout/Topbar';
+import { Toolbar } from './components/layout/Toolbar';
+import { CanvasContainer } from './components/layout/CanvasContainer';
 
-// Modals
-import { ImageImportModal } from './components/ImageImportModal';
-import { ColorReplaceModal } from './components/ColorReplaceModal';
+// Feature Components
+import { LayerManager } from './components/layers/LayerManager';
+import { ImageImportModal } from './components/modals/ImageImportModal';
+import { ColorReplaceModal } from './components/modals/ColorReplaceModal';
 
 // Atomic Topbar Components
 import { GridSizeSelector } from './components/topbar/GridSizeSelector';
@@ -186,6 +186,7 @@ export default function App() {
 
       {showImportModal && <ImageImportModal onClose={() => setShowImportModal(false)} onImport={handleImportImage} gridWidth={project.width} gridHeight={project.height} />}
       {showReplaceModal && <ColorReplaceModal onClose={() => setShowReplaceModal(false)} onReplace={(src, tgt, tol) => { replaceColors(src, tgt, tol); setShowReplaceModal(false); }} currentSelectedColor={currentColor} layerPalette={activeLayerColors} />}
+      
       <style>{`.image-render-pixel { image-rendering: pixelated; image-rendering: crisp-edges; } .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; } .custom-scrollbar::-webkit-scrollbar-track { background: #171717; } .custom-scrollbar::-webkit-scrollbar-thumb { background: #404040; border-radius: 4px; } .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #525252; }`}</style>
     </div>
   );
