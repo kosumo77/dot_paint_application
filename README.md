@@ -8,17 +8,18 @@ React + Vite + Tailwind CSS v4 で構築された、Minecraftのアイテム作�
 - **多彩な描画ツール**: ペン、消しゴム、バケツ塗り、スポイトに加え、高解像度向けのブラシツールを搭載。
 - **画像インポート**: 写真を読み込み、Median Cut アルゴリズムで高品質なドット絵に自動変換。
 - **相対色一括置換**: 陰影や質感を保ったまま、特定の色系統を別の色へ一括で変更（HSLシフト）。
-- **自動保存と履歴**: 編集内容は localStorage に自動保存。Undo/Redo（Ctrl+Z/Y）に完全対応。
-- **データ軽量化**: 保存データを数値化（シリアライズ）することで、ブラウザの容量制限内で大判サイズも保存可能。
+- **自動保存と履歴**: 編集内容は IndexedDB に自動保存。Undo/Redo（Ctrl+Z/Y）に対応。
 - **PNGエクスポート**: 作成したアートを1px単位のPNG画像として書き出し。
 
 ## 技術スタック
 
-- **Frontend**: React (TypeScript), Vite
+- **Frontend**: React 19 (TypeScript), Vite 7
 - **Styling**: Tailwind CSS v4
-- **State Management**: Custom Hooks (Composition Pattern)
+- **State Management**: Zustand (`src/store/useStore.ts`)
+- **Storage**: IndexedDB (`idb` / `src/utils/db.ts`)
 - **Testing**: Playwright (E2E UI Testing)
 - **Icons**: Lucide React
+- **Deploy**: Cloudflare Workers (Wrangler)
 
 ## 開発ガイド
 
@@ -76,4 +77,4 @@ React + Vite + Tailwind CSS v4 で構築された、Minecraftのアイテム作�
 
 ## ドキュメント
 
-プロジェクトの内部構造や各コンポーネントの詳細については、[技術ドキュメント](./docs/README.md)を参照してください。
+プロジェクトの内部構造や各コンポーネントの詳細については、[技術ドキュメント](./docs/README.md)を参照してください。AIエージェント向けの開発ガイドは [AGENTS.md](./AGENTS.md) にまとめています。
