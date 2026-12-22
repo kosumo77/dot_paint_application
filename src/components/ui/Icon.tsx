@@ -4,7 +4,7 @@ import {
   Grid3X3, Undo2, Redo2, RotateCcw, Download, 
   Image as ImageIcon, PaintRoller, Check, X, 
   Upload, Info, Plus, Trash2, Eye, EyeOff, 
-  ChevronUp, ChevronDown, Layers
+  ChevronUp, ChevronDown, Layers, type LucideIcon
 } from 'lucide-react';
 
 export type IconName = 
@@ -19,7 +19,7 @@ interface IconProps extends React.SVGProps<SVGSVGElement> {
   size?: number | string;
 }
 
-const iconMap: Record<IconName, React.FC<any>> = {
+const iconMap: Record<IconName, LucideIcon> = {
   pencil: Pencil,
   eraser: Eraser,
   fill: PaintBucket,

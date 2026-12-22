@@ -37,7 +37,7 @@ export const ImageImportModal: React.FC<ImageImportModalProps> = ({
     pixels.forEach(p => { if (p) validRgbPixels.push(hexToRgb(p)); });
     if (validRgbPixels.length === 0) return pixels;
 
-    let boxes: RGB[][] = [validRgbPixels];
+    const boxes: RGB[][] = [validRgbPixels];
     while (boxes.length < limit) {
       let splitIndex = -1, maxPixels = -1;
       for (let i = 0; i < boxes.length; i++) {

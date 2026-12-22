@@ -6,8 +6,6 @@ interface PixelCanvasProps {
   height: number;
   zoom: number;
   layer: Layer;
-  isActive: boolean;
-  // 外部からこのレイヤーのContextを操作できるようにRefを公開する場合などに備える
 }
 
 export const PixelCanvas: React.FC<PixelCanvasProps> = memo(({
@@ -15,7 +13,6 @@ export const PixelCanvas: React.FC<PixelCanvasProps> = memo(({
   height,
   zoom,
   layer,
-  isActive,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -47,7 +44,7 @@ export const PixelCanvas: React.FC<PixelCanvasProps> = memo(({
       width={width}
       height={height}
       data-layer-id={layer.id}
-      className={`absolute inset-0 image-render-pixel pointer-events-none ${isActive ? 'z-10' : 'z-0'}`}
+      className="absolute inset-0 image-render-pixel pointer-events-none"
       style={{ 
         width: width * zoom, 
         height: height * zoom,
