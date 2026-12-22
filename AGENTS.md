@@ -9,14 +9,14 @@ DotPix Editor is a multi-layer pixel art editor built with:
 - **Testing**: Playwright E2E (`tests/editor.spec.ts`)
 ## Commands
 ```bash
-npm run dev                 # Start Vite dev server (http://localhost:5173)
-npm run build               # TypeScript project build (`tsc -b`) + Vite bundle
-npm run lint                # ESLint across repository
-npm run preview             # Build + local Wrangler dev preview
-npm run deploy              # Build + deploy to Cloudflare Workers
-npx playwright test         # Run Playwright E2E tests
+pnpm dev                    # Start Vite dev server (http://localhost:5173)
+pnpm build                  # TypeScript project build (`tsc -b`) + Vite bundle
+pnpm lint                   # ESLint across repository
+pnpm preview                # Build + local Wrangler dev preview
+pnpm deploy                 # Build + deploy to Cloudflare Workers
+pnpm exec playwright test   # Run Playwright E2E tests
 ```
-Always run `npm run build` and `npm run lint` after modifying code.
+Always run `pnpm build` and `pnpm lint` after modifying code.
 ## Architecture & Data Flow
 1. **Single Source of Truth (`src/store/useStore.ts`)**:
    - Owns `project`, `activeLayerId`, `zoom`, `showGrid`, `currentTool`, `currentColor`, `colorHistory`, `brushSize`, `history`, `historyIndex`.

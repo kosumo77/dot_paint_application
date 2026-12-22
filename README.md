@@ -37,42 +37,42 @@ React + Vite + Tailwind CSS v4 で構築された、Minecraftのアイテム作�
 
 2. **依存関係のインストール**
    ```bash
-   npm install
+   pnpm install
    ```
 
 3. **ブラウザのインストール (テスト用)**
    Playwright を使用した UI テストを実行するために必要です。
    ```bash
-   npx playwright install --with-deps
+   pnpm exec playwright install --with-deps
    ```
 
 ### コマンド一覧
 
 - **開発サーバーの起動**
   ```bash
-  npm run dev
+  pnpm dev
   ```
   実行後、 `http://localhost:5173` でエディタが開きます。
 
 - **ビルド**
   ```bash
-  npm run build
+  pnpm build
   ```
   `dist` ディレクトリに公開用のファイルが生成されます。
 
 - **プレビュー (ビルド済みファイルの確認)**
   ```bash
-  npm run preview
+  pnpm preview
   ```
 
 - **UIテストの実行**
   ```bash
-  npx playwright test
+  pnpm exec playwright test
   ```
 
 - **リンターの実行**
   ```bash
-  npm run lint
+  pnpm lint
   ```
 
 ## ドキュメント
