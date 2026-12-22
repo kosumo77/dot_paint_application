@@ -69,11 +69,20 @@ export default function App() {
         redo();
       }
     };
+    const handleContextMenu = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
+      e.preventDefault();
+    };
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('contextmenu', handleContextMenu);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('contextmenu', handleContextMenu);
       if (rafId.current) cancelAnimationFrame(rafId.current);
     };
   }, [undo, redo, onMouseUp]);
@@ -127,6 +136,7 @@ export default function App() {
   }, [project.width, project.height, zoom, currentTool, executeTool, drawOnCanvas]);
 
   const onMouseDown = useCallback((e: React.MouseEvent) => {
+    if (e.button !== 0) return;
     if (currentTool !== 'fill' && currentTool !== 'eyedropper') {
       isDrawing.current = true;
     }
